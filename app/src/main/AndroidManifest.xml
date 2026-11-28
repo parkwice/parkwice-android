@@ -17,6 +17,7 @@
         android:label="Parkwice"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
+        android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.Parkwiceandroid">
         <activity
         android:name=".MainActivity"

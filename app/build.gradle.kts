@@ -10,15 +10,15 @@ android {
     namespace = "com.mintech.parkwiseapp"
 
     // ✅ FIX: Use standard integer syntax for stable SDKs
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.mintech.parkwiseapp"
         minSdk = 24
         // ✅ FIX: Match the compileSdk
-        targetSdk = 35
-        versionCode = 3
-        versionName = "1.0.2"
+        targetSdk = 36
+        versionCode = 11
+        versionName = "1.0.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -80,7 +80,7 @@ dependencies {
     implementation("io.socket:socket.io-client:2.1.0")
 
 // WebRTC
-    implementation("io.getstream:stream-webrtc-android:1.1.1")
+    implementation("io.getstream:stream-webrtc-android:1.3.10")
 
 // Google Sign-In & Firebase
     implementation("com.google.android.gms:play-services-auth:21.0.0")
