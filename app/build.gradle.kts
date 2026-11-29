@@ -84,6 +84,7 @@ dependencies {
 
 // Google Sign-In & Firebase
     implementation("com.google.android.gms:play-services-auth:21.0.0")
+    implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation(platform("com.google.firebase:firebase-bom:32.7.2"))
     implementation("com.google.firebase:firebase-messaging")
     implementation("com.google.accompanist:accompanist-permissions:0.35.0-alpha")

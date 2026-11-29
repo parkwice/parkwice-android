@@ -45,6 +45,7 @@ fun SideDrawerContent(
     photoUrl: String,
     onNavigateToAccount: () -> Unit,
     onNavigateToHistory: () -> Unit,
+    onNavigateToPinLocation: () -> Unit,
     onNavigateToWebView: (title: String, url: String) -> Unit
 ) {
     ModalDrawerSheet(
@@ -64,12 +65,21 @@ fun SideDrawerContent(
             HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp), color = OnSurfaceVariant.copy(alpha = 0.2f))
 
             NavigationDrawerItem(
+                icon = { Icon(Icons.Filled.LocationOn, contentDescription = null, tint = PrimaryApp) },
+                label = { Text("Pin Car Location", color = Color.White) },
+                selected = false,
+                onClick = onNavigateToPinLocation,
+                colors = NavigationDrawerItemDefaults.colors(unselectedContainerColor = Color.Transparent)
+            )
+            NavigationDrawerItem(
+                icon = { Icon(Icons.Filled.Person, contentDescription = null, tint = PrimaryApp) },
                 label = { Text("Account", color = Color.White) },
                 selected = false,
                 onClick = onNavigateToAccount,
                 colors = NavigationDrawerItemDefaults.colors(unselectedContainerColor = Color.Transparent)
             )
             NavigationDrawerItem(
+                icon = { Icon(Icons.Filled.History, contentDescription = null, tint = PrimaryApp) },
                 label = { Text("Call History", color = Color.White) },
                 selected = false,
                 onClick = onNavigateToHistory,

@@ -38,6 +38,8 @@ import com.mintech.parkwiseapp.services.ApiService
 import com.mintech.parkwiseapp.services.CallInitiateRequest
 import com.mintech.parkwiseapp.services.SignalingClient
 import com.mintech.parkwiseapp.services.Vehicle
+import com.mintech.parkwiseapp.services.ParkingLocationManager
+import com.mintech.parkwiseapp.services.PinnedParkingLocation
 import com.mintech.parkwiseapp.ui.theme.*
 import kotlinx.coroutines.launch
 import com.mintech.parkwiseapp.services.AppLogger
@@ -70,7 +72,10 @@ fun DashboardScreen(navController: NavController) {
     var showPermissionFlow by remember { mutableStateOf(false) }
     var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
+    val pinnedLocation by ParkingLocationManager.pinnedLocation.collectAsState()
+
     LaunchedEffect(Unit) {
+        ParkingLocationManager.init(context)
         AppLogger.logEvent("screen_view", mapOf("screen_name" to "DashboardScreen"))
     }
 
@@ -140,6 +145,10 @@ fun DashboardScreen(navController: NavController) {
                     coroutineScope.launch { drawerState.close() }
                     navController.navigate("history")
                 },
+                onNavigateToPinLocation = {
+                    coroutineScope.launch { drawerState.close() }
+                    navController.navigate("pin_location")
+                },
                 onNavigateToWebView = { title, url ->
                     coroutineScope.launch { drawerState.close() }
                     navController.navigate("web_view/${Uri.encode(title)}?url=${Uri.encode(url)}")
@@ -175,9 +184,41 @@ fun DashboardScreen(navController: NavController) {
                     }
                 )
                 Spacer(modifier = Modifier.width(12.dp))
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text("Parkwice", color = PrimaryApp, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text(userEmail, color = OnSurfaceVariant, fontSize = 12.sp, maxLines = 1)
+                }
+
+                IconButton(
+                    onClick = {
+                        AppLogger.logEvent("pin_location_icon_clicked")
+                        navController.navigate("pin_location")
+                    },
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(SurfaceLow, CircleShape)
+                        .border(
+                            width = 1.dp,
+                            color = if (pinnedLocation != null) PrimaryApp else PrimaryApp.copy(alpha = 0.2f),
+                            shape = CircleShape
+                        )
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Filled.LocationOn,
+                            contentDescription = "Pin Car Location",
+                            tint = PrimaryApp,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        if (pinnedLocation != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .align(Alignment.TopEnd)
+                                    .background(PrimaryApp, CircleShape)
+                            )
+                        }
+                    }
                 }
             }
 
@@ -242,6 +283,30 @@ fun DashboardScreen(navController: NavController) {
                             if (isCalling) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                             else Text("Contact Owner", color = SurfaceLowest, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         }
+                    }
+                }
+
+                if (pinnedLocation != null) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        PinnedParkingCard(
+                            pinned = pinnedLocation!!,
+                            onNavigate = {
+                                AppLogger.logEvent("navigate_to_pinned_location")
+                                ParkingLocationManager.openDirections(
+                                    context,
+                                    pinnedLocation!!.latitude,
+                                    pinnedLocation!!.longitude
+                                )
+                            },
+                            onEdit = {
+                                navController.navigate("pin_location")
+                            },
+                            onClear = {
+                                AppLogger.logEvent("clear_pinned_location_clicked")
+                                ParkingLocationManager.clearPinnedLocation(context)
+                                Toast.makeText(context, "Car location unpinned", Toast.LENGTH_SHORT).show()
+                            }
+                        )
                     }
                 }
 
@@ -322,6 +387,138 @@ fun VehicleCard(vehicle: Vehicle, onDelete: () -> Unit) {
             }
             Spacer(modifier = Modifier.weight(1f))
             Icon(Icons.Filled.DirectionsCar, contentDescription = null, tint = PrimaryApp.copy(alpha = 0.2f), modifier = Modifier.size(32.dp))
+        }
+    }
+}
+
+@Composable
+fun PinnedParkingCard(
+    pinned: PinnedParkingLocation,
+    onNavigate: () -> Unit,
+    onEdit: () -> Unit,
+    onClear: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(SurfaceLow, RoundedCornerShape(24.dp))
+            .border(1.dp, PrimaryApp.copy(alpha = 0.3f), RoundedCornerShape(24.dp))
+            .padding(20.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .background(PrimaryApp.copy(alpha = 0.15f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.DirectionsCar,
+                    contentDescription = null,
+                    tint = PrimaryApp,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "PARKED CAR",
+                    color = PrimaryApp,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp
+                )
+                Text(
+                    text = ParkingLocationManager.formatPinnedTime(pinned.timestamp),
+                    color = OnSurfaceVariant,
+                    fontSize = 11.sp
+                )
+            }
+            IconButton(
+                onClick = onEdit,
+                modifier = Modifier.size(32.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Edit,
+                    contentDescription = "Edit Pin",
+                    tint = OnSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            IconButton(
+                onClick = onClear,
+                modifier = Modifier.size(32.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Close,
+                    contentDescription = "Unpin",
+                    tint = ErrorApp.copy(alpha = 0.8f),
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Text(
+            text = pinned.address.ifEmpty { "Pinned Location" },
+            color = Color.White,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2
+        )
+
+        if (pinned.parkingDetails.isNotBlank()) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(SurfaceLowest, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Info,
+                    contentDescription = null,
+                    tint = PrimaryApp,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = pinned.parkingDetails,
+                    color = PrimaryApp,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Button(
+            onClick = onNavigate,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(backgroundColor = PrimaryApp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Navigation,
+                contentDescription = null,
+                tint = SurfaceLowest,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "Navigate to Car",
+                color = SurfaceLowest,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }

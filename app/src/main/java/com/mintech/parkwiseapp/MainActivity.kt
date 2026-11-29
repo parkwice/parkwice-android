@@ -79,6 +79,13 @@ class MainActivity : ComponentActivity() {
                                 onSaved = { navController.popBackStack() }
                             )
                         }
+
+                        composable("pin_location") {
+                            PinLocationScreen(
+                                onBack = { navController.popBackStack() },
+                                onLocationPinned = { navController.popBackStack() }
+                            )
+                        }
                         
                         composable("history") {
                             CallHistoryScreen(onBack = { navController.popBackStack() })
